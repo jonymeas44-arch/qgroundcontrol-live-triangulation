@@ -107,6 +107,7 @@ target_include_directories(
     PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}
         ${CMAKE_CURRENT_SOURCE_DIR}/LiveTriangulation
+        ${CMAKE_SOURCE_DIR}/src/Android
 )
 
 qt_add_resources(

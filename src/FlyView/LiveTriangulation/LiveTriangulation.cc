@@ -19,7 +19,7 @@
 #include "AudioOutput.h"
 
 #ifdef Q_OS_ANDROID
-#include "Android/AndroidInterface.h"
+#include "AndroidInterface.h"
 #endif
 
 QGC_LOGGING_CATEGORY(LiveTriangulationLog, "FlyView.LiveTriangulation")
