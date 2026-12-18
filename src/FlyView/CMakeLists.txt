@@ -3,19 +3,28 @@
 # In-flight view, telemetry displays, and vehicle control UI
 # ============================================================================
 
-qt_add_library(FlyViewModule STATIC)
+# LiveTriangulation is a C++ QML singleton (QML_ELEMENT + QML_SINGLETON). Its
+# sources belong to the library target itself (the pattern QGCLogging uses):
+# qmltyperegistrar emits `#include <LiveTriangulation.h>` for the generated
+# registration file, so the header's own directory must be on the include path.
+qt_add_library(
+    FlyViewModule STATIC
+    LiveTriangulation/LiveTriangulation.cc
+    LiveTriangulation/LiveTriangulation.h
+)
 
 # LiveTriangulationController is a QML singleton (pragma Singleton)
 set_source_files_properties(LiveTriangulationController.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+
+# The worker script is loaded by a WorkerScript object, never imported from
+# QML, so it must not get a qmldir entry.
+set_source_files_properties(LiveTriangulationWorker.js PROPERTIES QT_QML_SKIP_QMDIR_ENTRY TRUE)
 
 qt_add_qml_module(
     FlyViewModule
     URI QGroundControl.FlyView
     VERSION 1.0
     RESOURCE_PREFIX /qml
-    SOURCES
-        LiveTriangulation/LiveTriangulation.cc
-        LiveTriangulation/LiveTriangulation.h
     QML_FILES
         CustomGuidedActionsController.qml
         DefaultChecklist.qml
@@ -90,8 +99,18 @@ target_link_libraries(
         Qt6::Core
         Qt6::Network
         Qt6::Qml
+        Qt6::QmlIntegration
     PRIVATE
         QGCLogging
+)
+
+# qmltyperegistrar includes the QML_ELEMENT header by name, so both the module
+# directory and the LiveTriangulation subdirectory must be searchable.
+target_include_directories(
+    FlyViewModule
+    PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}
+        ${CMAKE_CURRENT_SOURCE_DIR}/LiveTriangulation
 )
 
 qt_add_resources(

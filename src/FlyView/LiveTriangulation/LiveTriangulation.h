@@ -43,6 +43,12 @@ class LiveTriangulation : public QObject
     Q_PROPERTY(int         count         READ count                                NOTIFY countChanged)
     Q_PROPERTY(int         rev           READ rev                                  NOTIFY revChanged)
     Q_PROPERTY(QVariantMap last          READ last                                 NOTIFY lastChanged)
+    // Diagnostics: what the last HTTP request actually did.  Shown in the panel
+    // so that a wrong URL, an unreachable server or an unexpected page format
+    // can be told apart without a debugger.
+    Q_PROPERTY(QString     lastError     READ lastError                            NOTIFY diagnosticsChanged)
+    Q_PROPERTY(int         lastBytes     READ lastBytes                            NOTIFY diagnosticsChanged)
+    Q_PROPERTY(QString     lastPreview   READ lastPreview                          NOTIFY diagnosticsChanged)
     // clang-format on
 
 public:
@@ -105,6 +111,10 @@ public:
     /// Latest vehicle pose, pushed from QML (vehicle position / heading).
     Q_INVOKABLE void setVehiclePose(double lat, double lon, double headingDeg, bool valid);
 
+    /// Fetch the URL once, right now, and report the outcome through status /
+    /// lastError / lastBytes / lastPreview.  Does not start the timer.
+    Q_INVOKABLE void testConnection();
+
 signals:
     void runningChanged();
     void urlChanged();
@@ -154,6 +164,13 @@ private:
     QStringList   _seenOrder;
     QVariantMap   _last;
     int           _rev = 0;
+
+    // Diagnostics
+    QString _lastError;
+    QString _lastPreview;
+    int     _lastBytes  = 0;
+    bool    _testMode   = false;
+    bool    _lanRetried = false;
 
     // Vehicle pose pushed from QML
     bool   _vehiclePoseValid = false;
