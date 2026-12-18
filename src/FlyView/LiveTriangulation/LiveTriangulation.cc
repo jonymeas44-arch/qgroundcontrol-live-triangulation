@@ -16,7 +16,7 @@
 #endif
 
 #include "QGCLoggingCategory.h"
-#include "Utilities/Audio/AudioOutput.h"
+#include "AudioOutput.h"
 
 #ifdef Q_OS_ANDROID
 #include "Android/AndroidInterface.h"
