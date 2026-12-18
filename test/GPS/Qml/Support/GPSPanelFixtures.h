@@ -1,0 +1,94 @@
+#pragma once
+
+#include <optional>
+
+#include <QtCore/QVariant>
+
+#include "Fact.h"
+#include "Fixtures/RAIIFixtures.h"
+#include "GPSManager.h"
+#include "GPSReceiver.h"
+#include "GPSReceiverFactGroup.h"
+#include "RTKSettings.h"
+#include "Receiver/Support/GPSReceiverTestSupport.h"
+#include "Receiver/Support/ScriptedReceiverWorker.h"
+#include "SettingsManager.h"
+
+/// Saved receiver settings and the application's scripted receiver, shared by the GPS panel and indicator suites.
+namespace GPSTest {
+
+/// The application's receiver settings for a manufacturer, restored when the fixture ends.
+struct RTKSettingsFixture
+{
+    TestFixtures::SettingsFixture saved;
+    RTKSettings* settings = SettingsManager::instance()->rtkSettings();
+    Fact* autoConnect = settings->autoConnect();
+
+    explicit RTKSettingsFixture(int manufacturer)
+    {
+        const bool passive = manufacturer == gpsReceiverManufacturerForType(GPSType::passive);
+        saved.setFactValue(autoConnect, false);
+        saved.setFactValue(settings->receiverRole(), passive ? RTKSettings::Passive : RTKSettings::ConfiguredBase);
+        saved.setFactValue(settings->forwardReceiverRtcm(), true);
+        saved.setFactValue(settings->baseReceiverManufacturers(), passive ? settings->baseReceiverManufacturers()->rawValue() : QVariant(manufacturer));
+        saved.setFactValue(settings->udpPort(), settings->udpPort()->rawValue());
+        saved.setFactValue(settings->useFixedBasePosition(), 0);
+        saved.setFactValue(settings->serialDevice(), QStringLiteral("/test/receiver"));
+        saved.setFactValue(settings->serialBaudRate(), 115200);
+        saved.setFactValue(settings->savedBaseSites(), QString());
+        saved.setFactValue(settings->fixedBasePositionLatitude(), 0);
+        saved.setFactValue(settings->fixedBasePositionLongitude(), 0);
+        saved.setFactValue(settings->fixedBasePositionAltitude(), 0);
+        saved.setFactValue(settings->fixedBasePositionAccuracy(), 0);
+        saved.setFactValue(settings->compactRtcmCorrections(), false);
+        saved.setFactValue(settings->connectionType(), RTKSettings::Serial);
+        // Builds without serial links connect the saved serial selection over TCP.
+        saved.setFactValue(settings->tcpHost(), QStringLiteral("127.0.0.1"));
+        saved.setFactValue(settings->tcpPort(), 2102);
+    }
+};
+
+/// The application's receiver as a scripted u-blox base over TCP, with normal Fact notification timing.
+class AppReceiver
+{
+public:
+    AppReceiver() { _receiver->setWorkerFactory(_workers.workerFactory()); }
+
+    ~AppReceiver()
+    {
+        _receiver->disconnectReceiver();
+        _workers.finishRetired();
+        _receiver->setWorkerFactory({});
+        _receiver->setConfiguration(_unbound);
+    }
+
+    AppReceiver(const AppReceiver&) = delete;
+    AppReceiver& operator=(const AppReceiver&) = delete;
+
+    GPSReceiverFactGroup* facts() const { return _receiver->facts(); }
+
+    /// Connects the receiver as a survey-in base, which reports ready.
+    [[nodiscard]] bool connect()
+    {
+        if (!connectOverTcp(*_receiver)) {
+            return false;
+        }
+        _workers.current()->ready();
+        return true;
+    }
+
+    void disconnect() { _receiver->disconnectReceiver(); }
+
+    /// Reports a valid survey with the given accuracy, if known.
+    void survey(std::optional<double> accuracy, bool active = false, GPSEllipsoidPosition position = kSurveyedPosition)
+    {
+        _workers.current()->survey({.position = position, .meanAccuracyMeters = accuracy, .valid = true, .active = active});
+    }
+
+private:
+    GPSReceiver* const _receiver = GPSManager::instance()->receiver();
+    const GPSReceiver::Configuration _unbound = _receiver->configuration();
+    ScriptedReceiverWorkerFactory _workers;
+};
+
+}  // namespace GPSTest

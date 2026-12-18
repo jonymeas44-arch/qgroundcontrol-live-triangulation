@@ -1,0 +1,4 @@
+build/
+.qt/
+.cache/
+tools/.venv/

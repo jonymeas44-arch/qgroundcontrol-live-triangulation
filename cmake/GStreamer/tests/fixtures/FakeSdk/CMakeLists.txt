@@ -1,0 +1,206 @@
+cmake_minimum_required(VERSION 3.25)
+project(QGCGStreamerFakeSdk LANGUAGES C CXX)
+
+if(NOT QGC_MODULE_DIR)
+    message(FATAL_ERROR "QGC_MODULE_DIR is required")
+endif()
+list(APPEND CMAKE_MODULE_PATH "${QGC_MODULE_DIR}")
+include("${QGC_MODULE_DIR}/GStreamer/tests/_assert.cmake")
+
+# Stand-in for the build-config.json that BuildConfig.cmake loads from the top-level source dir.
+# QGC_TEST_PLUGINS: comma-separated plugin allowlist, default coreelements.
+if(NOT QGC_TEST_PLUGINS)
+    set(QGC_TEST_PLUGINS coreelements)
+endif()
+string(REPLACE "," "\", \"" _qgc_test_plugins_json "${QGC_TEST_PLUGINS}")
+# The plugin policy is the repository's own.
+file(READ "${QGC_MODULE_DIR}/../.github/build-config.json" _qgc_test_real_config)
+string(JSON _qgc_test_policy_json GET "${_qgc_test_real_config}" gstreamer_plugin_policy)
+string(
+    CONCAT QGC_BUILD_CONFIG_CONTENT "{\"gstreamer\": {\"version\": {\"minimum\": \"1.20.0\", \"sdk\": \"1.22.0\"}, "
+           "\"plugins\": {\"common\": [\"${_qgc_test_plugins_json}\"]}}, " "\"gstreamer_plugin_policy\": ${_qgc_test_policy_json}}"
+)
+# The fake SDK's libraries are empty files, so feature probes must compile without linking.
+set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
+
+# QGC_TEST_ANDROID_ABI: configure the GStreamer modules as an Android build for that ABI, with a shared library in
+# place of the app (the real app target exists before the GStreamer directory is processed).
+if(QGC_TEST_ANDROID_ABI)
+    set(ANDROID TRUE)
+    set(CMAKE_ANDROID_ARCH_ABI "${QGC_TEST_ANDROID_ABI}")
+    set(QGC_ANDROID_EXTRA_JAVA_SOURCES_DIR "${CMAKE_BINARY_DIR}/extra_java_sources")
+    set(QGC_ANDROID_EXTRA_ASSETS_DIR "${CMAKE_BINARY_DIR}/extra_assets")
+    add_library(${PROJECT_NAME} SHARED "${CMAKE_CURRENT_SOURCE_DIR}/fake_app.cpp")
+endif()
+
+# QGC_TEST_MACOS: configure the GStreamer modules as a macOS build (platform/MacOS.cmake).
+if(QGC_TEST_MACOS)
+    set(APPLE TRUE)
+    set(MACOS TRUE)
+    set(LINUX FALSE)
+endif()
+
+set(QGC_GST_COMPONENTS
+    Base
+    Gl
+    GlPrototypes
+    Video
+    App
+    Rtsp
+    Allocators
+)
+set(_qgc_prefix_path_before "${CMAKE_PREFIX_PATH}")
+set(_qgc_pkg_config_path_before "$ENV{PKG_CONFIG_PATH}")
+set(_qgc_pkg_config_libdir_before "$ENV{PKG_CONFIG_LIBDIR}")
+include(GStreamer/Orchestrator)
+
+# EXPECT_PROBE_ROOT: probe the optional gstreamer-qgcprobe-1.0 library before the pkg-config environment is restored, as
+# HwBuffers/CMakeLists.txt probes gst-d3d11 or gst-d3d12, and check that it and the core resolved to that SDK.
+if(EXPECT_PROBE_ROOT)
+    qgc_gst_probe_library(
+        QGCProbe
+        HAS_VAR QGC_GST_HAS_TEST_PROBE
+        HEADER gst/qgcprobe.h
+        SYMBOL qgc_probe
+        PC_MODULE gstreamer-qgcprobe-1.0
+        LIBNAMES gstqgcprobe-1.0
+        LIB_VAR QGC_GST_TEST_PROBE_LIB
+    )
+    qgc_test_assert_streq("core version" "${EXPECT_VERSION}" "${GStreamer_VERSION}")
+    qgc_test_assert_property("core include dirs" PkgConfig::PC_GStreamer_Core INTERFACE_INCLUDE_DIRECTORIES "${EXPECT_PROBE_ROOT}/include/gstreamer-1.0")
+    qgc_test_assert_streq("probe found" TRUE "${QGCProbe_FOUND}")
+    qgc_test_assert_streq("probe include dirs" "${EXPECT_PROBE_ROOT}/include/gstreamer-1.0" "${QGCProbe_INCLUDE_DIRS}")
+    qgc_test_assert_streq("probe library" "${EXPECT_PROBE_ROOT}/lib/libgstqgcprobe-1.0.so" "${QGCProbe_LIBRARIES}")
+endif()
+
+# EXPECT_PROBE_REASON: the optional library is one the SDK lacks, so the probe finds none and says this.
+if(EXPECT_PROBE_REASON)
+    qgc_gst_probe_library(
+        QGCProbe
+        HAS_VAR QGC_GST_HAS_TEST_PROBE
+        HEADER gst/qgcprobe.h
+        SYMBOL qgc_probe
+        PC_MODULE gstreamer-qgcprobe-1.0
+    )
+    qgc_test_assert_streq("probe found" FALSE "${QGCProbe_FOUND}")
+    qgc_test_assert_streq("probe reason" "${EXPECT_PROBE_REASON}" "${QGCProbe_REASON}")
+endif()
+
+# Discovery state stays out of the cache and the global search paths; the derived pkg-config flags
+# remain visible to the rest of the GStreamer directory and the environment is restored afterwards.
+qgc_test_assert_streq("cached PKG_CONFIG_ARGN" "" "$CACHE{PKG_CONFIG_ARGN}")
+if(QGC_TEST_ANDROID_ABI)
+    qgc_test_assert_in_list("derived pkg-config flags" --static PKG_CONFIG_ARGN)
+endif()
+qgc_test_assert_streq("CMAKE_PREFIX_PATH" "${_qgc_prefix_path_before}" "${CMAKE_PREFIX_PATH}")
+qgc_gst_restore_pkgconfig_env()
+qgc_test_assert_streq("restored PKG_CONFIG_PATH" "${_qgc_pkg_config_path_before}" "$ENV{PKG_CONFIG_PATH}")
+qgc_test_assert_streq("restored PKG_CONFIG_LIBDIR" "${_qgc_pkg_config_libdir_before}" "$ENV{PKG_CONFIG_LIBDIR}")
+
+set(_qgc_state_targets
+    GStreamer::GStreamer
+    GStreamer::Core
+    PkgConfig::PC_GStreamer_Core
+    GStreamer::Base
+    GStreamer::Rtsp
+    GStreamer::Video
+    PkgConfig::PC_GStreamer_Video
+    GStreamer::App
+    GStreamer::Allocators
+)
+# EXPECT_GL=OFF: the SDK lacks the optional gst-gl modules, so configure succeeds without their targets.
+set(_qgc_gl_targets GStreamer::Gl GStreamer::GlPrototypes)
+if(NOT DEFINED EXPECT_GL OR EXPECT_GL)
+    list(APPEND _qgc_state_targets ${_qgc_gl_targets})
+    qgc_test_assert_streq("Gl found" TRUE "${GStreamer_Gl_FOUND}")
+else()
+    foreach(_target IN LISTS _qgc_gl_targets)
+        if(TARGET ${_target})
+            message(FATAL_ERROR "ASSERT [optional GL]: ${_target} was created")
+        endif()
+    endforeach()
+    if(GStreamer_Gl_FOUND OR GStreamer_GlPrototypes_FOUND)
+        message(FATAL_ERROR "ASSERT [optional GL]: GL reported found without its pkg-config modules")
+    endif()
+endif()
+set(_qgc_state "")
+foreach(_target IN LISTS _qgc_state_targets)
+    qgc_test_assert_target("${_target} exists" ${_target})
+    foreach(_property IN ITEMS INTERFACE_INCLUDE_DIRECTORIES INTERFACE_LINK_LIBRARIES INTERFACE_COMPILE_DEFINITIONS INTERFACE_COMPILE_OPTIONS INTERFACE_LINK_OPTIONS)
+        get_target_property(_value ${_target} ${_property})
+        string(APPEND _qgc_state "${_target}.${_property}=${_value}\n")
+    endforeach()
+endforeach()
+foreach(_var IN ITEMS GStreamer_VERSION GStreamer_ROOT_DIR GSTREAMER_SELECTED_COMPONENTS GSTREAMER_PLUGINS QGC_GST_HAS_DMABUF)
+    string(APPEND _qgc_state "${_var}=${${_var}}\n")
+endforeach()
+foreach(_key IN ITEMS LIB_PATH PLUGIN_PATH INCLUDE_PATH)
+    qgc_gst_layout_get(${_key} _qgc_value)
+    string(APPEND _qgc_state "${_key}=${_qgc_value}\n")
+endforeach()
+foreach(_var IN ITEMS QGC_GST_RESOLVED_ROOT QGC_GST_RESOLVED_VERSION QGC_GST_RESOLVED_AUTO)
+    string(APPEND _qgc_state "${_var}=$CACHE{${_var}}\n")
+endforeach()
+file(WRITE "${CMAKE_BINARY_DIR}/gst-state.txt" "${_qgc_state}")
+
+# Links the app the way src/VideoManager/GStreamer/CMakeLists.txt does: through a static library
+# carrying GStreamer::GStreamer, then GStreamer::mobile, which registers the plugins.
+if(QGC_TEST_ANDROID_ABI)
+    add_library(QGCFakeGStreamer STATIC "${CMAKE_CURRENT_SOURCE_DIR}/fake_app.cpp")
+    target_link_libraries(QGCFakeGStreamer PUBLIC GStreamer::GStreamer)
+    target_link_libraries(
+        ${PROJECT_NAME}
+        PRIVATE
+            QGCFakeGStreamer
+            GStreamer::mobile
+    )
+endif()
+
+# QGC_TEST_INSTALL_REQUIRED_PLUGINS: comma-separated plugins the install rules must verify.
+if(QGC_TEST_INSTALL_REQUIRED_PLUGINS)
+    string(REPLACE "," ";" _qgc_required_plugins "${QGC_TEST_INSTALL_REQUIRED_PLUGINS}")
+    qgc_gst_install_platform_sdk(QGCFake REQUIRED_PLUGINS ${_qgc_required_plugins})
+endif()
+# QGC_TEST_INSTALL_MACOS: install the SDK's .dylib files into a QGCFake.app bundle.
+if(QGC_TEST_INSTALL_MACOS)
+    qgc_gst_install_macos_sdk(QGCFake _qgc_plugin_dest)
+    qgc_test_assert_streq("plugin dir" "QGCFake.app/Contents/lib/gstreamer-1.0" "${_qgc_plugin_dest}")
+endif()
+
+if(NOT DEFINED EXPECT_ROOT)
+    return()
+endif()
+
+qgc_test_assert_streq("version" "${EXPECT_VERSION}" "${GStreamer_VERSION}")
+qgc_test_assert_property("core include dirs" PkgConfig::PC_GStreamer_Core INTERFACE_INCLUDE_DIRECTORIES "${EXPECT_ROOT}/include/gstreamer-1.0")
+qgc_test_assert_property("video include dirs" PkgConfig::PC_GStreamer_Video INTERFACE_INCLUDE_DIRECTORIES "${EXPECT_ROOT}/include/gstreamer-1.0")
+get_target_property(_qgc_core_libs GStreamer::GStreamer INTERFACE_LINK_LIBRARIES)
+qgc_test_assert_in_list("core links video" GStreamer::Video _qgc_core_libs)
+qgc_test_assert_property("core libraries" PkgConfig::PC_GStreamer_Core INTERFACE_LINK_LIBRARIES "${EXPECT_ROOT}/lib/libgstreamer-1.0.so")
+qgc_test_assert_property("video libraries" PkgConfig::PC_GStreamer_Video INTERFACE_LINK_LIBRARIES "${EXPECT_ROOT}/lib/libgstvideo-1.0.so")
+# Desktop layouts load plugins at runtime, so no plugin target is created.
+if(TARGET GStreamer::plugin_coreelements)
+    message(FATAL_ERROR "ASSERT [shared plugins]: GStreamer::plugin_coreelements was created")
+endif()
+qgc_gst_layout_get(PLUGIN_PATH _qgc_plugin_path)
+qgc_test_assert_streq("plugin dir" "${EXPECT_ROOT}/lib/gstreamer-1.0" "${_qgc_plugin_path}")
+qgc_test_assert_streq("recorded version" "${EXPECT_VERSION}" "$CACHE{QGC_GST_RESOLVED_SDK_VERSION}")
+if(NOT DEFINED EXPECT_AUTO)
+    set(EXPECT_AUTO FALSE)
+endif()
+qgc_test_assert_streq("recorded root" "${EXPECT_ROOT}" "$CACHE{QGC_GST_RESOLVED_ROOT}")
+qgc_test_assert_streq("recorded auto-downloaded" "${EXPECT_AUTO}" "$CACHE{QGC_GST_RESOLVED_AUTO}")
+
+# The fake SDK ships the DMABuf header only when EXPECT_PROBES is set, so a stale try-compile result shows up as a
+# mismatch here.
+if(EXPECT_PROBES)
+    set(_qgc_expected_probe TRUE)
+else()
+    set(_qgc_expected_probe FALSE)
+endif()
+if(QGC_GST_HAS_DMABUF)
+    set(_qgc_dmabuf TRUE)
+else()
+    set(_qgc_dmabuf FALSE)
+endif()
+qgc_test_assert_streq("DMABuf probe" "${_qgc_expected_probe}" "${_qgc_dmabuf}")

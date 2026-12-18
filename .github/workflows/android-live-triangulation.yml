@@ -1,0 +1,128 @@
+name: Android (Live Triangulation)
+
+# Builds a debug APK of this fork (QGroundControl master + the live DF
+# triangulation feature) on a stock GitHub-hosted Ubuntu runner.
+#
+# It deliberately reuses upstream's own composite actions in .github/actions
+# instead of a hand-rolled Qt install: Qt 6.12.0 for Android is not published on
+# download.qt.io's aqtinstall repository, so tools/setup/install_qt.py (which
+# knows QGC's installer mirror) is the only reliable way to get the exact
+# toolchain .github/build-config.json pins (Qt 6.12.0, SDK platform 36,
+# build-tools 36.0.0, NDK r27c, JDK 21).
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+      - main
+    paths:
+      - 'src/**'
+      - 'CMakeLists.txt'
+      - 'cmake/**'
+      - 'tools/**'
+      - '.github/actions/**'
+      - '.github/build-config.json'
+      - '.github/workflows/android-live-triangulation.yml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  android:
+    name: Android debug APK (arm64-v8a)
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+
+    env:
+      BUILD_TYPE: Debug
+      PACKAGE: QGroundControl
+      QT_ANDROID_ABIS: arm64-v8a
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # Installs CMake/Ninja, the Python venv, ccache/moc/CPM caches, JDK 21,
+      # the Android SDK + NDK, and both Qt SDKs (desktop host tools and the
+      # Android arm64 target). Exports host_qt_root_dir / target_qt_root_dir.
+      - name: Build setup (Android)
+        id: setup
+        uses: ./.github/actions/build-setup
+        with:
+          mode: android
+          qt-host: linux
+          qt-arch: linux_gcc_64
+          abis: arm64-v8a
+          build-type: Debug
+          cache-key-suffix: linux
+
+      - name: Install host build dependencies
+        uses: ./.github/actions/install-dependencies
+        with:
+          # setup-java provides the JDK; Qt's host tools need none of the
+          # desktop libraries, so only the "core" apt set is installed.
+          category: core
+
+      # Generates a throwaway signing key and exports QT_ANDROID_KEYSTORE_* to
+      # the job environment, so the APK is signed without needing secrets.
+      - name: Create debug keystore
+        shell: bash
+        run: python3 "${GITHUB_WORKSPACE}/tools/ci/android/android_sdk_helper.py" debug-keystore
+
+      - name: Configure
+        uses: ./.github/actions/cmake-configure
+        with:
+          preset: Android-debug
+          use-qt-cmake: 'false'
+          extra-args: >-
+            -DCMAKE_WARN_DEPRECATED=FALSE
+            -DCMAKE_TOOLCHAIN_FILE=${{ steps.setup.outputs.target_qt_root_dir }}/lib/cmake/Qt6/qt.toolchain.cmake
+            -DCMAKE_PREFIX_PATH=${{ steps.setup.outputs.target_qt_root_dir }}
+            -DQT_ANDROID_ABIS=${{ env.QT_ANDROID_ABIS }}
+            -DQT_HOST_PATH=${{ steps.setup.outputs.host_qt_root_dir }}
+            -DQT_ANDROID_SIGN_APK=ON
+
+      - name: Build
+        id: build
+        timeout-minutes: 120
+        env:
+          # The Gradle daemon hangs Windows runners for 30+ minutes after
+          # BUILD SUCCESSFUL; keep it off here too so the job exits cleanly.
+          GRADLE_OPTS: -Dorg.gradle.daemon=false
+        uses: ./.github/actions/cmake-build
+        with:
+          output-file: qgc-build.log
+
+      - name: Collect APK
+        if: success()
+        shell: bash
+        run: |
+          mkdir -p artifacts
+          find "${{ runner.temp }}/build" -type f -name '*.apk' -print -exec cp -v {} artifacts/ \;
+          ls -la artifacts
+
+      - name: Upload APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: QGroundControl-live-triangulation-debug-apk
+          path: artifacts/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload build log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qgc-build-log
+          path: ${{ runner.temp }}/build/qgc-build.log
+          if-no-files-found: ignore
+          retention-days: 7

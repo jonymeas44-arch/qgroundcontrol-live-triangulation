@@ -1,0 +1,14 @@
+import QtQuick
+import QtQuick.Window
+
+import QGroundControl
+
+// To implement a custom overlay copy this code to your own control in your custom code source. Then override the
+// FlyViewCustomLayer.qml resource with your own qml. See the custom example and documentation for details.
+Item {
+    id: _root
+
+    property var occluders              // FlyViewOccluders: where the upstream widgets are, use these to position your controls
+    property var customOccluders: []    // Rects of your controls which cover the map, so the map keeps the vehicle out from under them. Keep them off the view center, the map recenters there
+    property var mapControl             // Add GeoMap items through QGCCorePlugin::customGeoMapItems
+}

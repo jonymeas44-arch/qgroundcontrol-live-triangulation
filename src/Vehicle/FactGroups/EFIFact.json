@@ -1,0 +1,137 @@
+{
+    "version":              1,
+    "fileType":             "FactMetaData",
+    "QGC.MetaData.Facts":
+[
+{
+    "name":             "health",
+    "shortDesc":        "Health",
+    "type":             "float",
+    "decimalPlaces":    0
+},
+{
+    "name":             "ecuIndex",
+    "shortDesc":        "ECU Index",
+    "type":             "float",
+    "decimalPlaces":    0
+},
+{
+    "name":             "rpm",
+    "shortDesc":        "RPM",
+    "type":             "float",
+    "decimalPlaces":    1,
+    "units":            "rpm"
+},
+{
+    "name":             "fuelConsumed",
+    "shortDesc":        "Fuel Consumed",
+    "type":             "float",
+    "decimalPlaces":    1,
+    "units":            "cm^3"
+},
+{
+    "name":             "fuelFlow",
+    "shortDesc":        "Fuel Flow",
+    "type":             "float",
+    "decimalPlaces":    1,
+    "units":            "cm^3/min"
+},
+{
+    "name":             "engineLoad",
+    "shortDesc":        "Engine Load",
+    "type":             "float",
+    "decimalPlaces":    1,
+    "units":            "%"
+},
+{
+    "name":             "throttlePos",
+    "shortDesc":        "Throttle Position",
+    "type":             "float",
+    "decimalPlaces":    1,
+    "units":            "%"
+},
+{
+    "name":             "sparkTime",
+    "shortDesc":        "Spark dwell time",
+    "type":             "float",
+    "decimalPlaces":    1,
+    "units":            "ms"
+},
+{
+    "name":             "baroPress",
+    "shortDesc":        "Barometric Pressure",
+    "type":             "float",
+    "decimalPlaces":    1,
+    "units":            "kPa"
+},
+{
+    "name":             "intakePress",
+    "shortDesc":        "Intake manifold pressure",
+    "type":             "float",
+    "decimalPlaces":    1,
+    "units":            "kPa"
+},
+{
+    "name":             "intakeTemp",
+    "shortDesc":        "Intake manifold temperature",
+    "type":             "float",
+    "decimalPlaces":    1,
+    "units":            "°C"
+},
+{
+    "name":             "cylinderTemp",
+    "shortDesc":        "Cylinder head temperature",
+    "type":             "float",
+    "decimalPlaces":    1,
+    "units":            "°C"
+},
+{
+    "name":             "ignTime",
+    "shortDesc":        "Ignition Timing",
+    "type":             "float",
+    "decimalPlaces":    1,
+    "units":            "deg"
+},
+{
+    "name":             "injTime",
+    "shortDesc":        "Injection Time",
+    "type":             "float",
+    "decimalPlaces":    1,
+    "units":            "ms"
+},
+{
+    "name":             "exGasTemp",
+    "shortDesc":        "Exhaust gas Temperature",
+    "type":             "float",
+    "decimalPlaces":    1,
+    "units":            "°C"
+},
+{
+    "name":             "throttleOut",
+    "shortDesc":        "Throttle Out",
+    "type":             "float",
+    "decimalPlaces":    1,
+    "units":            "%"
+},
+{
+    "name":             "ptComp",
+    "shortDesc":        "Pt Compensation",
+    "type":             "float",
+    "decimalPlaces":    1
+},
+{
+    "name":             "ignVoltage",
+    "shortDesc":        "Ignition Voltage",
+    "type":             "float",
+    "decimalPlaces":    1,
+    "units":            "V"
+},
+{
+    "name":             "fuelPressure",
+    "shortDesc":        "Fuel Pressure",
+    "type":             "float",
+    "decimalPlaces":    1,
+    "units":            "kPa"
+}
+]
+}

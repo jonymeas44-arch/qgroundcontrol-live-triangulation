@@ -1,0 +1,200 @@
+# QGroundControl C++ Code Formatting
+# Based on Google style with QGC customizations
+# Matches CodingStyle.cc/h patterns
+
+BasedOnStyle: Google
+Language: Cpp
+
+# Line length and indentation
+ColumnLimit: 180
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ContinuationIndentWidth: 4
+AccessModifierOffset: -4
+IndentCaseLabels: false
+
+# Bracing - Custom QGC style
+# Functions/Classes: New line (Allman)
+# Control statements: Same line (K&R)
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterClass: true
+  AfterControlStatement: Never
+  AfterEnum: true
+  AfterFunction: true
+  AfterNamespace: false
+  AfterStruct: true
+  AfterUnion: true
+  BeforeCatch: false
+  BeforeElse: false
+  IndentBraces: false
+  SplitEmptyFunction: false
+  SplitEmptyRecord: true
+InsertBraces: true
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Never
+AllowShortCaseLabelsOnASingleLine: false
+
+# Pointer and reference alignment
+PointerAlignment: Left
+ReferenceAlignment: Left
+DerivePointerAlignment: false
+
+# Spacing
+SpaceAfterCStyleCast: true
+SpaceAfterLogicalNot: false
+SpaceBeforeAssignmentOperators: true
+SpaceBeforeParens: ControlStatements
+SpaceInEmptyParentheses: false
+SpacesInAngles: Never
+SpacesInCStyleCastParentheses: false
+SpacesInParentheses: false
+SpacesInSquareBrackets: false
+
+# Include sorting
+SortIncludes: CaseSensitive
+IncludeBlocks: Regroup
+IncludeCategories:
+  # Third-party libraries stay ahead of Qt: GLib headers use names that Qt's keyword macros redefine.
+  - Regex: '^<(gst|gio|glib|libav[a-z]+|ulog_cpp|valijson|osmium|mapbox|libexif|clipper2|rapidcheck|archive|mavlink|nanobench|SDL3|GeographicLib)[/._-]'
+    CaseSensitive: true
+    Priority: 2
+  - Regex: '^<(Q|rhi/|private/).*>'  # Qt headers, including private and RHI
+    CaseSensitive: true
+    Priority: 3
+  - Regex: '^<[a-z].*>'  # System/STL headers
+    CaseSensitive: true
+    Priority: 1
+  - Regex: '.*'          # Project headers
+    Priority: 4
+
+# Alignment
+AlignAfterOpenBracket: Align
+AlignConsecutiveAssignments: None
+AlignConsecutiveDeclarations: None
+AlignOperands: DontAlign
+PenaltyIndentedWhitespace: 1
+AlignTrailingComments:
+  Kind: Always
+  OverEmptyLines: 1
+
+# Line breaks
+AlwaysBreakAfterReturnType: None
+AlwaysBreakTemplateDeclarations: true
+BreakBeforeBinaryOperators: None
+BreakBeforeTernaryOperators: true
+BreakConstructorInitializers: BeforeComma
+PackConstructorInitializers: Never
+BreakInheritanceList: BeforeColon
+ConstructorInitializerIndentWidth: 4
+
+# Namespace formatting
+CompactNamespaces: false
+NamespaceIndentation: None
+WrapNamespaceBodyWithEmptyLines: Always
+
+# Other formatting
+BinPackArguments: true
+BinPackParameters: true
+KeepEmptyLinesAtTheStartOfBlocks: false
+MaxEmptyLinesToKeep: 1
+ReflowComments: true
+SeparateDefinitionBlocks: Leave
+Standard: c++20
+
+---
+# Objective-C++ (.mm): clang-format sections only inherit from a section without a Language, so this repeats
+# the C++ section above (a language-less default would also claim the Java and other non-C++ sources).
+BasedOnStyle: Google
+Language: ObjC
+
+ColumnLimit: 180
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ContinuationIndentWidth: 4
+AccessModifierOffset: -4
+IndentCaseLabels: false
+
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterClass: true
+  AfterControlStatement: Never
+  AfterEnum: true
+  AfterFunction: true
+  AfterNamespace: false
+  AfterStruct: true
+  AfterUnion: true
+  BeforeCatch: false
+  BeforeElse: false
+  IndentBraces: false
+  SplitEmptyFunction: false
+  SplitEmptyRecord: true
+InsertBraces: true
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Never
+AllowShortCaseLabelsOnASingleLine: false
+
+PointerAlignment: Left
+ReferenceAlignment: Left
+DerivePointerAlignment: false
+
+SpaceAfterCStyleCast: true
+SpaceAfterLogicalNot: false
+SpaceBeforeAssignmentOperators: true
+SpaceBeforeParens: ControlStatements
+SpaceInEmptyParentheses: false
+SpacesInAngles: Never
+SpacesInCStyleCastParentheses: false
+SpacesInParentheses: false
+SpacesInSquareBrackets: false
+
+SortIncludes: CaseSensitive
+IncludeBlocks: Regroup
+IncludeCategories:
+  - Regex: '^<(gst|gio|glib|libav[a-z]+|ulog_cpp|valijson|osmium|mapbox|libexif|clipper2|rapidcheck|archive|mavlink|nanobench|SDL3|GeographicLib)[/._-]'
+    CaseSensitive: true
+    Priority: 2
+  - Regex: '^<(Q|rhi/|private/).*>'
+    CaseSensitive: true
+    Priority: 3
+  - Regex: '^<[a-z].*>'
+    CaseSensitive: true
+    Priority: 1
+  - Regex: '.*'
+    Priority: 4
+
+AlignAfterOpenBracket: Align
+AlignConsecutiveAssignments: None
+AlignConsecutiveDeclarations: None
+AlignOperands: DontAlign
+PenaltyIndentedWhitespace: 1
+AlignTrailingComments:
+  Kind: Always
+  OverEmptyLines: 1
+
+AlwaysBreakAfterReturnType: None
+AlwaysBreakTemplateDeclarations: true
+BreakBeforeBinaryOperators: None
+BreakBeforeTernaryOperators: true
+BreakConstructorInitializers: BeforeComma
+PackConstructorInitializers: Never
+BreakInheritanceList: BeforeColon
+ConstructorInitializerIndentWidth: 4
+
+CompactNamespaces: false
+NamespaceIndentation: None
+WrapNamespaceBodyWithEmptyLines: Always
+
+BinPackArguments: true
+BinPackParameters: true
+KeepEmptyLinesAtTheStartOfBlocks: false
+MaxEmptyLinesToKeep: 1
+ReflowComments: true
+SeparateDefinitionBlocks: Leave
+Standard: c++20

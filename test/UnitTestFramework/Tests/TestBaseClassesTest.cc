@@ -1,0 +1,117 @@
+#include "TestBaseClassesTest.h"
+
+#include <QtTest/QTest>
+
+#include "LinkManager.h"
+#include "MissionController.h"
+#include "MultiVehicleManager.h"
+#include "UnitTest.h"
+#include "UnitTestEntryPoint.h"
+#include "Vehicle.h"
+
+void TestBaseClassesTest::_testVehicleTestDerived()
+{
+    // Create an instance of our simple derived class
+    SimpleVehicleTest vehicleTest;
+    // Use public wrapper to initialize
+    vehicleTest.doInit();
+    // Verify the vehicle was connected
+    QVERIFY2(vehicleTest.wasInitCalled(), "init() should have been called");
+    QVERIFY2(vehicleTest.hadVehicle(), "Vehicle should have been connected during init");
+    QVERIFY(vehicleTest.vehicle() != nullptr);
+    QVERIFY(vehicleTest.mockLink() != nullptr);
+    // Verify vehicle properties
+    QCOMPARE(vehicleTest.autopilotType(), MAV_AUTOPILOT_PX4);
+    // Cleanup using public wrapper
+    vehicleTest.doCleanup();
+    QVERIFY(vehicleTest.wasCleanupCalled());
+    // Vehicle should be disconnected after cleanup
+    QVERIFY(vehicleTest.vehicle() == nullptr);
+}
+
+void TestBaseClassesTest::_testOfflineMissionTestDerived()
+{
+    SimpleOfflineMissionTest offlineTest;
+    // Initialize using public wrapper
+    offlineTest.doInit();
+    // Should have mission controller without vehicle
+    QVERIFY(offlineTest.hasMissionController());
+    QVERIFY(offlineTest.planController() != nullptr);
+    QVERIFY(offlineTest.missionController() != nullptr);
+    // Should be able to add mission items offline
+    MissionController* mc = offlineTest.missionController();
+    QVERIFY(mc->visualItems() != nullptr);
+    // Initial state: just home/settings item
+    const int initialCount = mc->visualItems()->count();
+    QVERIFY(initialCount >= 1);
+    // Cleanup using public wrapper
+    offlineTest.doCleanup();
+}
+
+void TestBaseClassesTest::_testCommsTestDerived()
+{
+    SimpleCommsTest commsTest;
+    // Initialize using public wrapper
+    commsTest.doInit();
+    // Should have link manager
+    QVERIFY(commsTest.hasLinkManager());
+    QVERIFY(commsTest.linkManager() != nullptr);
+    // Should start with no links
+    QCOMPARE(commsTest.linkManager()->links().count(), 0);
+    // Create a mock link using public wrapper
+    SharedLinkInterfacePtr link = commsTest.doCreateMockLink("TestLink1");
+    QVERIFY(link != nullptr);
+    QCOMPARE(commsTest.linkManager()->links().count(), 1);
+    // Wait for vehicle using public wrapper
+    Vehicle* vehicle = commsTest.doWaitForVehicleConnect(TestTimeout::longMs());
+    QVERIFY(vehicle != nullptr);
+    // Disconnecting mid-connect fails the in-flight component metadata request
+    QVERIFY_TRUE_WAIT(vehicle->isInitialConnectComplete(), TestTimeout::longMs());
+    // Cleanup disconnects all
+    commsTest.doCleanup();
+    QCOMPARE(commsTest.linkManager()->links().count(), 0);
+}
+
+void TestBaseClassesTest::_testTestFunctionNamesAndShards()
+{
+    // Matches the slots QTest runs: init/cleanup and other non-private slots are excluded
+    const QStringList all = {
+        QStringLiteral("_testVehicleTestDerived"),         QStringLiteral("_testOfflineMissionTestDerived"), QStringLiteral("_testCommsTestDerived"),
+        QStringLiteral("_testTestFunctionNamesAndShards"), QStringLiteral("_testTestOutputFileName"),        QStringLiteral("_testLightweightSelection"),
+    };
+    QCOMPARE(UnitTest::testFunctionNames(this), all);
+
+    // Shards take every count-th function, so together they cover every function exactly once
+    QCOMPARE(UnitTest::testFunctionNames(this, TestShard{1, 3}), QStringList({all.at(0), all.at(3)}));
+    QCOMPARE(UnitTest::testFunctionNames(this, TestShard{2, 3}), QStringList({all.at(1), all.at(4)}));
+    QCOMPARE(UnitTest::testFunctionNames(this, TestShard{3, 3}), QStringList({all.at(2), all.at(5)}));
+    QVERIFY(UnitTest::testFunctionNames(this, TestShard{7, 7}).isEmpty());
+}
+
+void TestBaseClassesTest::_testTestOutputFileName()
+{
+    const QString test = QStringLiteral("MyTest");
+    QCOMPARE(UnitTest::testOutputFileName(QStringLiteral("out/results.xml"), test), QStringLiteral("out/results-MyTest.xml"));
+    QCOMPARE(UnitTest::testOutputFileName(QStringLiteral("out/results"), test), QStringLiteral("out/results-MyTest.xml"));
+    // Parallel shards given the same output path must not overwrite each other's reports
+    QCOMPARE(UnitTest::testOutputFileName(QStringLiteral("out/results.xml"), test, TestShard{2, 3}), QStringLiteral("out/results-MyTest.2.xml"));
+    QCOMPARE(UnitTest::testOutputFileName(QStringLiteral("out/results"), test, TestShard{3, 3}), QStringLiteral("out/results-MyTest.3.xml"));
+}
+
+void TestBaseClassesTest::_testLightweightSelection()
+{
+    QGCCommandLineParser::CommandLineParseResult args;
+    args.runningUnitTests = true;
+    QVERIFY(!QGCUnitTest::canRunLightweight(args));
+    args.unitTests = UnitTest::registeredLightweightTests();
+    QVERIFY(QGCUnitTest::canRunLightweight(args));
+    args.onscreen = true;
+    QVERIFY(!QGCUnitTest::canRunLightweight(args));
+    args.onscreen = false;
+    args.unitTests.append(objectName());
+    QVERIFY(!QGCUnitTest::canRunLightweight(args));
+    args.unitTests.last() = QStringLiteral("UnregisteredTest");
+    QVERIFY(!QGCUnitTest::canRunLightweight(args));
+}
+
+UT_REGISTER_TEST(TestBaseClassesTest, TestLabel::Unit)

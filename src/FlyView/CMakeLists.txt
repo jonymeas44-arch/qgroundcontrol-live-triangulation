@@ -1,0 +1,114 @@
+# ============================================================================
+# Flight Display Module
+# In-flight view, telemetry displays, and vehicle control UI
+# ============================================================================
+
+qt_add_library(FlyViewModule STATIC)
+
+# LiveTriangulationController is a QML singleton (pragma Singleton)
+set_source_files_properties(LiveTriangulationController.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+
+qt_add_qml_module(
+    FlyViewModule
+    URI QGroundControl.FlyView
+    VERSION 1.0
+    RESOURCE_PREFIX /qml
+    SOURCES
+        LiveTriangulation/LiveTriangulation.cc
+        LiveTriangulation/LiveTriangulation.h
+    QML_FILES
+        CustomGuidedActionsController.qml
+        DefaultChecklist.qml
+        FixedWingChecklist.qml
+        FlyView.qml
+        FlyViewAdditionalActionsButton.qml
+        FlyViewAdditionalActionsList.qml
+        FlyViewAdditionalActionsPanel.qml
+        FlyViewAdditionalCustomActionsList.qml
+        FlyViewBottomRightRowLayout.qml
+        FlyViewCustomLayer.qml
+        FlyViewGeoMap.qml
+        FlyViewGeoMapAdapter.qml
+        FlyViewGeoMapChrome.qml
+        FlyViewGeoProximityRadar.qml
+        FlyViewInstrumentPanel.qml
+        FlyViewGripperButton.qml
+        FlyViewGripperDropPanel.qml
+        FlyViewMapClickDropPanel.qml
+        FlyViewMissionCompleteDialog.qml
+        FlyViewOccluders.qml
+        FlyViewOccluderViewer.qml
+        FlyViewToolStrip.qml
+        FlyViewToolStripActionList.qml
+        FlyViewTopRightColumnLayout.qml
+        FlyViewTopRightPanel.qml
+        FlyViewVideo.qml
+        FlyViewWidgetLayer.qml
+        GuidedActionConfirm.qml
+        GuidedActionLand.qml
+        GuidedActionPause.qml
+        GuidedActionRTL.qml
+        GuidedActionsController.qml
+        GuidedActionTakeoff.qml
+        GuidedToolStripAction.qml
+        GuidedValueSlider.qml
+        LiveTriangulationController.qml
+        LiveTriangulationExport.js
+        LiveTriangulationMapItems.qml
+        LiveTriangulationOverlay.qml
+        LiveTriangulationPanel.qml
+        LiveTriangulationWorker.js
+        MultiRotorChecklist.qml
+        MultiVehicleList.qml
+        ObstacleDistanceOverlay.qml
+        ObstacleDistanceOverlayMap.qml
+        ObstacleDistanceOverlayVideo.qml
+        OnScreenGimbalController.qml
+        PreFlightBatteryCheck.qml
+        PreFlightCheckList.qml
+        PreFlightGPSCheck.qml
+        PreFlightRCCheck.qml
+        PreFlightSensorsHealthCheck.qml
+        PreFlightSoundCheck.qml
+        PreVehicleCheckList.qml
+        PreVehicleChecks.qml
+        ProximityRadarValues.qml
+        ProximityRadarVideoView.qml
+        RoverChecklist.qml
+        SubChecklist.qml
+        TelemetryValuesBar.qml
+        TerrainProgress.qml
+        VehicleWarnings.qml
+        VirtualJoystick.qml
+        VTOLChecklist.qml
+    NO_PLUGIN
+)
+
+target_link_libraries(
+    FlyViewModule
+    PUBLIC
+        Qt6::Core
+        Qt6::Network
+        Qt6::Qml
+    PRIVATE
+        QGCLogging
+)
+
+qt_add_resources(
+    FlyViewModule flyview_resources
+    PREFIX "/res"
+    BASE "${CMAKE_SOURCE_DIR}/resources"
+    FILES
+        "${CMAKE_SOURCE_DIR}/resources/Gripper.svg"
+        "${CMAKE_SOURCE_DIR}/resources/land.svg"
+        "${CMAKE_SOURCE_DIR}/resources/NoVideoBackground.jpg"
+        "${CMAKE_SOURCE_DIR}/resources/pause-mission.svg"
+)
+
+qt_add_resources(
+    FlyViewModule flyview_qmlimages
+    PREFIX "/qmlimages"
+    BASE "${CMAKE_SOURCE_DIR}/resources"
+    FILES
+        "${CMAKE_SOURCE_DIR}/resources/check.svg"
+)
