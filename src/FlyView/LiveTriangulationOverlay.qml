@@ -135,6 +135,7 @@ Item {
         QGroundControl.saveGlobalSetting("liveTri.manualLon", String(LiveTriangulation.manualLon))
         QGroundControl.saveGlobalSetting("liveTri.headingSource", LiveTriangulation.headingSource)
         QGroundControl.saveGlobalSetting("liveTri.manualHeading", String(LiveTriangulation.manualHeading))
+        QGroundControl.saveGlobalSetting("liveTri.audioEnabled", LiveTriangulation.audioEnabled ? "1" : "0")
 
         const p = LiveTriangulationController.params
         QGroundControl.saveGlobalSetting("liveTri.maxSources", String(p.maxSources))
@@ -162,6 +163,7 @@ Item {
         LiveTriangulation.manualLon = parseFloat(QGroundControl.loadGlobalSetting("liveTri.manualLon", "0")) || 0
         LiveTriangulation.headingSource = QGroundControl.loadGlobalSetting("liveTri.headingSource", "station")
         LiveTriangulation.manualHeading = parseFloat(QGroundControl.loadGlobalSetting("liveTri.manualHeading", "0")) || 0
+        LiveTriangulation.audioEnabled = QGroundControl.loadGlobalSetting("liveTri.audioEnabled", "1") === "1"
 
         const p = Object.assign({}, LiveTriangulationController.params)
         p.maxSources = parseInt(QGroundControl.loadGlobalSetting("liveTri.maxSources", "4")) || 4

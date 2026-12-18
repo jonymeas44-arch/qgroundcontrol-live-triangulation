@@ -20,6 +20,7 @@ enum class BackgroundWork
 {
     VehicleLink = 1 << 0,
     VideoRecording = 1 << 1,
+    LiveTriangulation = 1 << 2,
 };
 
 /// While any @p work is @p active, a foreground service with its notification keeps the app's process and network

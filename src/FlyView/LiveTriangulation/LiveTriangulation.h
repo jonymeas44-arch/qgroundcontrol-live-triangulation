@@ -39,6 +39,7 @@ class LiveTriangulation : public QObject
     Q_PROPERTY(QString     headingSource READ headingSource WRITE setHeadingSource NOTIFY headingSourceChanged)
     Q_PROPERTY(double      manualHeading READ manualHeading WRITE setManualHeading NOTIFY manualHeadingChanged)
     Q_PROPERTY(int         maxLines      READ maxLines      WRITE setMaxLines      NOTIFY maxLinesChanged)
+    Q_PROPERTY(bool        audioEnabled  READ audioEnabled  WRITE setAudioEnabled  NOTIFY audioEnabledChanged)
     Q_PROPERTY(QString     status        READ status                               NOTIFY statusChanged)
     Q_PROPERTY(int         count         READ count                                NOTIFY countChanged)
     Q_PROPERTY(int         rev           READ rev                                  NOTIFY revChanged)
@@ -86,6 +87,9 @@ public:
     int maxLines() const { return _maxLines; }
     void setMaxLines(int maxLines);
 
+    bool audioEnabled() const { return _audioEnabled; }
+    void setAudioEnabled(bool enabled);
+
     QString status() const { return _status; }
     int count() const { return static_cast<int>(_lines.count()); }
     int rev() const { return _rev; }
@@ -126,6 +130,7 @@ signals:
     void headingSourceChanged();
     void manualHeadingChanged();
     void maxLinesChanged();
+    void audioEnabledChanged();
     void statusChanged();
     void countChanged();
     void revChanged();
@@ -157,6 +162,7 @@ private:
     QString _headingSource = QStringLiteral("station");
     double  _manualHeading = 0.0;
     int     _maxLines      = 6000;
+    bool    _audioEnabled  = true;
 
     QString       _status;
     QStringList   _lines;

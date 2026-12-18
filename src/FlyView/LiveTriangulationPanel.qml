@@ -210,6 +210,13 @@ ColumnLayout {
 
     QGCLabel { text: qsTr("إعدادات الاستقبال"); font.bold: true }
 
+    QGCCheckBox {
+        Layout.fillWidth: true
+        text: qsTr("تنبيه صوتي عند وصول بيانات جديدة")
+        checked: LiveTriangulation.audioEnabled
+        onClicked: LiveTriangulation.audioEnabled = checked
+    }
+
     GridLayout {
         Layout.fillWidth: true
         columns: 2

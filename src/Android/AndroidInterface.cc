@@ -212,7 +212,7 @@ void setBackgroundWork(BackgroundWork work, bool active)
         const QJniObject channelName = QJniObject::fromString(QCoreApplication::translate("AndroidInterface", "Background activity"));
         const QJniObject title = QJniObject::fromString(QCoreApplication::translate("AndroidInterface", "%1 is running").arg(QCoreApplication::applicationName()));
         const QJniObject text =
-            QJniObject::fromString(QCoreApplication::translate("AndroidInterface", "Active in the background while a vehicle is connected or video is recording."));
+            QJniObject::fromString(QCoreApplication::translate("AndroidInterface", "Active in the background while a vehicle is connected, video is recording, or live triangulation is running."));
         QJniObject::callStaticMethod<void>(kJniQGCActivityClassName, "startBackgroundWork", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V",
                                            channelName.object<jstring>(), title.object<jstring>(), text.object<jstring>());
     } else {

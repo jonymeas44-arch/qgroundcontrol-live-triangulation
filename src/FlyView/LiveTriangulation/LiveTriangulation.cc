@@ -16,6 +16,11 @@
 #endif
 
 #include "QGCLoggingCategory.h"
+#include "Utilities/Audio/AudioOutput.h"
+
+#ifdef Q_OS_ANDROID
+#include "Android/AndroidInterface.h"
+#endif
 
 QGC_LOGGING_CATEGORY(LiveTriangulationLog, "FlyView.LiveTriangulation")
 
@@ -126,6 +131,10 @@ void LiveTriangulation::setRunning(bool running)
     _running = running;
     emit runningChanged();
 
+#ifdef Q_OS_ANDROID
+    AndroidInterface::setBackgroundWork(AndroidInterface::BackgroundWork::LiveTriangulation, _running);
+#endif
+
     if (_running) {
         _setStatus(tr("جارٍ الاتصال…"));
         _timer->start(qBound(250, _intervalMs, 60000));
@@ -223,6 +232,15 @@ void LiveTriangulation::setMaxLines(int maxLines)
     }
     _maxLines = maxLines;
     emit maxLinesChanged();
+}
+
+void LiveTriangulation::setAudioEnabled(bool enabled)
+{
+    if (_audioEnabled == enabled) {
+        return;
+    }
+    _audioEnabled = enabled;
+    emit audioEnabledChanged();
 }
 
 // ---------------------------------------------------------------------------
@@ -432,6 +450,7 @@ void LiveTriangulation::_replyFinished()
     }
 
     int valid = 0;
+    int added = 0;
 
     const QStringList rawLines = body.split(lineSplit);
     for (const QString& rawLine : rawLines) {
@@ -481,6 +500,11 @@ void LiveTriangulation::_replyFinished()
         }
 
         _appendRecord(trimmed);
+        ++added;
+    }
+
+    if (added > 0 && _audioEnabled) {
+        AudioOutput::instance()->say(tr("تم استقبال بيانات تثليث جديدة"));
     }
 
     if (valid > 0) {

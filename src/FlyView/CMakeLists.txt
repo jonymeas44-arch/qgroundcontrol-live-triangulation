@@ -95,6 +95,7 @@ target_link_libraries(
         Qt6::Network
         Qt6::Qml
         Qt6::QmlIntegration
+        QGCAudio
     PRIVATE
         QGCLogging
 )
