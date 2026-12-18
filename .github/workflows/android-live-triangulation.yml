@@ -90,6 +90,17 @@ jobs:
             -DQT_HOST_PATH=${{ steps.setup.outputs.host_qt_root_dir }}
             -DQT_ANDROID_SIGN_APK=ON
 
+      # The C++ QML singleton is only linked into the app when qmltyperegistrar
+      # saw its header.  Print the generated registration so a missing
+      # registration is obvious in the log instead of showing up as a silently
+      # dead feature on the device.
+      - name: Show generated QML type registration
+        continue-on-error: true
+        run: |
+          f="${{ runner.temp }}/build/src/FlyView/flyviewmodule_qmltyperegistrations.cpp"
+          echo "--- $f"
+          sed -n '1,40p' "$f" || true
+
       - name: Build
         id: build
         timeout-minutes: 120

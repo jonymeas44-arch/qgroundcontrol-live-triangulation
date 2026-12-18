@@ -3,15 +3,7 @@
 # In-flight view, telemetry displays, and vehicle control UI
 # ============================================================================
 
-# LiveTriangulation is a C++ QML singleton (QML_ELEMENT + QML_SINGLETON). Its
-# sources belong to the library target itself (the pattern QGCLogging uses):
-# qmltyperegistrar emits `#include <LiveTriangulation.h>` for the generated
-# registration file, so the header's own directory must be on the include path.
-qt_add_library(
-    FlyViewModule STATIC
-    LiveTriangulation/LiveTriangulation.cc
-    LiveTriangulation/LiveTriangulation.h
-)
+qt_add_library(FlyViewModule STATIC)
 
 # LiveTriangulationController is a QML singleton (pragma Singleton)
 set_source_files_properties(LiveTriangulationController.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
@@ -25,6 +17,9 @@ qt_add_qml_module(
     URI QGroundControl.FlyView
     VERSION 1.0
     RESOURCE_PREFIX /qml
+    SOURCES
+        LiveTriangulation/LiveTriangulation.cc
+        LiveTriangulation/LiveTriangulation.h
     QML_FILES
         CustomGuidedActionsController.qml
         DefaultChecklist.qml
